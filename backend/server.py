@@ -230,10 +230,19 @@ async def related_articles(slug: str, limit: int = Query(3, ge=1, le=10)):
 
 
 @api_router.get("/search")
-async def search_articles(q: str = Query(..., min_length=1), page: int = Query(1, ge=1), limit: int = Query(12, ge=1, le=60)):
+async def search_articles(
+    q: str = Query(..., min_length=1),
+    category: Optional[str] = Query(None),
+    page: int = Query(1, ge=1),
+    limit: int = Query(12, ge=1, le=60),
+):
     if not q.strip():
         return {"items": [], "total": 0, "page": page, "limit": limit, "pages": 1, "query": q}
     mongo_q = {"published": True, "$text": {"$search": q}}
+    if category:
+        if category not in ALLOWED_CATEGORIES:
+            raise HTTPException(status_code=400, detail="invalid category")
+        mongo_q["category"] = category
     projection = {"_id": 0, "score": {"$meta": "textScore"}}
     total = await articles_col.count_documents(mongo_q)
     cursor = (
@@ -247,7 +256,7 @@ async def search_articles(q: str = Query(..., min_length=1), page: int = Query(1
         d.pop("score", None)
     items = [Article(**serialize_article(d)) for d in docs]
     pages = max(1, math.ceil(total / limit))
-    return {"items": [i.model_dump() for i in items], "total": total, "page": page, "limit": limit, "pages": pages, "query": q}
+    return {"items": [i.model_dump() for i in items], "total": total, "page": page, "limit": limit, "pages": pages, "query": q, "category": category}
 
 
 # ----------------------- PUBLIC: NEWSLETTER + CONTACT -----------------------

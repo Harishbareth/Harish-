@@ -139,7 +139,7 @@ class NewsCopAPITester:
             200
         )
         if success1 and 'items' in response1:
-            print(f"   Found {len(response1['items'])} results for 'ai'")
+            print(f"   Found {response1.get('total', 0)} total results for 'ai'")
         
         # Test with no results
         success2, response2 = self.run_test(
@@ -152,6 +152,61 @@ class NewsCopAPITester:
             print(f"   Found {len(response2['items'])} results for 'xyznomatch123'")
         
         return success1 and success2
+
+    def test_search_with_category(self):
+        """Test search endpoint with category filtering"""
+        # Test search with category=ai-tools
+        success1, response1 = self.run_test(
+            "Search - 'ai' with category=ai-tools", 
+            "GET", 
+            "/search?q=ai&category=ai-tools", 
+            200
+        )
+        if success1 and 'items' in response1:
+            total = response1.get('total', 0)
+            print(f"   Found {total} results for 'ai' in ai-tools category")
+            # Verify all results are ai-tools
+            if response1['items']:
+                all_correct = all(item.get('category') == 'ai-tools' for item in response1['items'])
+                if all_correct:
+                    print(f"   ✓ All results have category='ai-tools'")
+                else:
+                    print(f"   ✗ Some results have incorrect category")
+                    success1 = False
+        
+        # Test search with category=ai-news
+        success2, response2 = self.run_test(
+            "Search - 'ai' with category=ai-news", 
+            "GET", 
+            "/search?q=ai&category=ai-news", 
+            200
+        )
+        if success2 and 'items' in response2:
+            total = response2.get('total', 0)
+            print(f"   Found {total} results for 'ai' in ai-news category")
+        
+        # Test search with category=trending
+        success3, response3 = self.run_test(
+            "Search - 'ai' with category=trending", 
+            "GET", 
+            "/search?q=ai&category=trending", 
+            200
+        )
+        if success3 and 'items' in response3:
+            total = response3.get('total', 0)
+            print(f"   Found {total} results for 'ai' in trending category")
+        
+        # Test search with invalid category (should return 400)
+        success4, response4 = self.run_test(
+            "Search - 'ai' with invalid category", 
+            "GET", 
+            "/search?q=ai&category=invalid", 
+            400
+        )
+        if success4:
+            print(f"   ✓ Correctly returned 400 for invalid category")
+        
+        return success1 and success2 and success3 and success4
 
     def test_newsletter_subscribe(self):
         """Test newsletter subscription"""
@@ -369,6 +424,7 @@ def main():
     tester.test_get_article()
     tester.test_related_articles()
     tester.test_search()
+    tester.test_search_with_category()
     tester.test_newsletter_subscribe()
     tester.test_contact()
     

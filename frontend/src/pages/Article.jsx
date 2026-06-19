@@ -4,6 +4,7 @@ import { api, Endpoints } from "@/lib/api";
 import { Seo } from "@/components/site/Seo";
 import { Badge } from "@/components/ui/badge";
 import { ArticleCard } from "@/components/site/ArticleCard";
+import { ShareButtons } from "@/components/site/ShareButtons";
 import { formatDate, readingTimeLabel, categoryLabel } from "@/lib/content";
 import { Clock, ChevronRight, Home as HomeIcon } from "lucide-react";
 import { ARTICLE } from "@/constants/testIds";
@@ -136,6 +137,8 @@ export default function ArticlePage() {
                         ))}
                     </div>
                 )}
+
+                <ShareButtons title={article.title} />
             </article>
 
             {related.length > 0 && (
