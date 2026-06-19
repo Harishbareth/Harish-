@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
-import { Newspaper, Twitter, Linkedin, Github, Rss } from "lucide-react";
+import { Twitter, Linkedin, Github, Rss } from "lucide-react";
 import { SITE } from "@/constants/testIds";
+import { BrandLogo } from "@/components/site/BrandLogo";
 
 export const Footer = () => {
     const year = new Date().getFullYear();

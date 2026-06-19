@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate, useLocation } from "react-router-dom";
-import { Moon, Sun, Search, Menu, Globe, Newspaper } from "lucide-react";
+import { Moon, Sun, Search, Menu, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
@@ -15,6 +15,7 @@ import {
 import { NAV_LINKS } from "@/lib/content";
 import { useTheme } from "@/hooks/useTheme";
 import { SITE } from "@/constants/testIds";
+import { BrandLogo } from "@/components/site/BrandLogo";
 
 export const Header = () => {
     const { theme, toggle } = useTheme();
@@ -51,9 +52,7 @@ export const Header = () => {
                     className="flex items-center gap-2 shrink-0"
                     aria-label="NewsCop home"
                 >
-                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] bg-[color:var(--nc-primary)] text-[color:var(--nc-primary-foreground)]">
-                        <Newspaper className="h-5 w-5" aria-hidden="true" />
-                    </span>
+                    <BrandLogo size={36} />
                     <span className="text-lg font-semibold tracking-tight font-[family:var(--font-serif)] text-[color:var(--nc-text)]">
                         NewsCop
                     </span>

@@ -3,9 +3,10 @@ import { Navigate, NavLink, Outlet, useNavigate, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { api, Endpoints, setAdminToken, getAdminToken } from "@/lib/api";
 import { ADMIN } from "@/constants/testIds";
-import { Newspaper, LogOut, FileText, Users, Mail, Home as HomeIcon, BarChart3 } from "lucide-react";
+import { LogOut, FileText, Users, Mail, Home as HomeIcon, BarChart3 } from "lucide-react";
 import { Seo } from "@/components/site/Seo";
 import { Toaster } from "@/components/ui/sonner";
+import { BrandLogo } from "@/components/site/BrandLogo";
 
 export default function AdminLayout() {
     const navigate = useNavigate();
@@ -40,9 +41,7 @@ export default function AdminLayout() {
             <Seo title="Admin" />
             <aside className="hidden md:flex w-60 shrink-0 flex-col border-r border-[color:var(--nc-border)] bg-[color:var(--nc-surface)] p-4">
                 <Link to="/admin" className="flex items-center gap-2">
-                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] bg-[color:var(--nc-primary)] text-[color:var(--nc-primary-foreground)]">
-                        <Newspaper className="h-5 w-5" />
-                    </span>
+                    <BrandLogo size={36} />
                     <span className="font-[family:var(--font-serif)] text-lg font-semibold">NewsCop</span>
                 </Link>
                 <p className="mt-1 text-xs uppercase tracking-wider text-[color:var(--nc-text-faint)]">Admin Console</p>
@@ -71,9 +70,7 @@ export default function AdminLayout() {
                 {/* Mobile top bar */}
                 <div className="md:hidden flex items-center justify-between border-b border-[color:var(--nc-border)] bg-[color:var(--nc-surface)] px-4 py-3">
                     <Link to="/admin" className="flex items-center gap-2">
-                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-[color:var(--nc-primary)] text-[color:var(--nc-primary-foreground)]">
-                            <Newspaper className="h-4 w-4" />
-                        </span>
+                        <BrandLogo size={32} />
                         <span className="font-[family:var(--font-serif)] font-semibold">NewsCop Admin</span>
                     </Link>
                     <Button data-testid={ADMIN.logout} variant="ghost" size="sm" onClick={logout}>

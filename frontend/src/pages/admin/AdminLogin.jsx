@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { api, Endpoints, setAdminToken, getAdminToken } from "@/lib/api";
 import { Seo } from "@/components/site/Seo";
 import { ADMIN } from "@/constants/testIds";
-import { Newspaper } from "lucide-react";
+import { BrandLogo } from "@/components/site/BrandLogo";
 
 export default function AdminLoginPage() {
     const navigate = useNavigate();
@@ -44,9 +44,7 @@ export default function AdminLoginPage() {
             <Seo title="Admin" />
             <div className="w-full max-w-md rounded-[var(--radius-lg)] border border-[color:var(--nc-border)] bg-[color:var(--nc-surface)] p-7">
                 <Link to="/" className="inline-flex items-center gap-2">
-                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-[10px] bg-[color:var(--nc-primary)] text-[color:var(--nc-primary-foreground)]">
-                        <Newspaper className="h-5 w-5" />
-                    </span>
+                    <BrandLogo size={36} />
                     <span className="font-[family:var(--font-serif)] text-lg font-semibold">NewsCop</span>
                 </Link>
                 <h1 className="mt-5 font-[family:var(--font-serif)] text-2xl">Admin sign in</h1>
