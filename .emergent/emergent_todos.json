@@ -1,0 +1,34 @@
+[
+  {
+    "content": "Phase 1: Get design guidelines from design_agent",
+    "status": "completed"
+  },
+  {
+    "content": "Phase 1: Explore current repo structure & templates",
+    "status": "completed"
+  },
+  {
+    "content": "Phase 1: Build backend (models, public API, search, newsletter, contact, seed data)",
+    "status": "completed"
+  },
+  {
+    "content": "Phase 2: Implement admin auth + admin CRUD endpoints",
+    "status": "completed"
+  },
+  {
+    "content": "Phase 1+2: Build frontend (Home, Category, Article, Search, About, Contact, Privacy + dark mode + sticky header + admin)",
+    "status": "completed"
+  },
+  {
+    "content": "Phase 2: Seed sample articles in DB",
+    "status": "completed"
+  },
+  {
+    "content": "Phase 2: End-to-end testing via testing_agent_v3 (all user stories)",
+    "status": "in_progress"
+  },
+  {
+    "content": "Phase 2: Fix all bugs surfaced by testing agent",
+    "status": "pending"
+  }
+]
