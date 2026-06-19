@@ -1,54 +1,76 @@
 # plan.md — NewsCop (FastAPI + React + MongoDB + Tailwind/shadcn)
 
 ## 1) Objectives
-- Deliver a modern, lightweight, mobile-first news site **NewsCop** with 3 categories only: Trending/Economy, AI News, AI Tools.
+- Deliver a modern, lightweight, mobile-first news site **NewsCop** with exactly **3 categories**:
+  1) **Trending News & Economy** (`trending`)
+  2) **AI News & AI Industry Updates** (`ai-news`)
+  3) **AI Tools, Prompts & Tutorials** (`ai-tools`)
 - Core must-work flow: **Article CRUD + category browsing + full-text search**.
-- Admin-only management via simple **JWT login** (hidden admin route).
-- SEO-friendly pages, fast loading, clean typography, card UI, sticky header, dark mode, blue/white/dark-gray palette.
+- Admin-only management via simple **JWT login** (hidden admin routes).
+- Professional minimal UI: card-based layout, sticky header, clean typography, **dark mode** with persistence, blue/white/dark-gray palette.
 - Store newsletter subscribers + contact messages in MongoDB.
+- MVP is **complete**: Public site + Admin + Seed data + Comprehensive E2E testing passed.
 
 ## 2) Implementation Steps
 
-### Phase 1 — Core Build (no auth yet)
+### Phase 1 — Core Build (Public Site)
 **User stories**
 1. As a visitor, I can land on Home and see featured + latest cards by section.
 2. As a visitor, I can open an article page with clean, readable content.
 3. As a visitor, I can browse a category page with pagination.
 4. As a visitor, I can search across titles + content and see results.
 5. As a visitor, I can toggle dark mode and it persists.
+6. As a visitor, I can subscribe to the newsletter and submit a contact form.
 
 **Backend (FastAPI)**
-- Define models/schemas: Article (title, slug, category, content, excerpt, tags, featured, createdAt, updatedAt, unsplashImageUrl, status), NewsletterSubscriber, ContactMessage.
-- Mongo setup + indexes:
-  - Unique index on `slug`.
-  - Text index on `title`, `content`, `excerpt`, `tags` for full-text search.
-- Public API endpoints:
-  - `GET /api/articles?category=&page=&limit=&sort=`
-  - `GET /api/articles/{slug}`
+- Models/schemas implemented:
+  - `Article` (id, title, slug, excerpt, content, category, tags, image_url, author, reading_time, featured, trending, published, created_at, updated_at)
+  - `NewsletterSubscriber`
+  - `ContactMessage`
+- Mongo setup + indexes implemented:
+  - Unique index on `slug`
+  - Text index for search over `title`, `excerpt`, `content`, `tags` (weighted title > excerpt > tags > content)
+  - Category/featured/trending helper indexes
+  - Unique index on newsletter `email`
+- Public API endpoints implemented:
   - `GET /api/featured` (single hero)
+  - `GET /api/articles?category=&featured=&trending=&page=&limit=`
+  - `GET /api/articles/{slug}`
+  - `GET /api/articles/{slug}/related`
   - `GET /api/search?q=&page=&limit=` (Mongo text search)
   - `POST /api/newsletter/subscribe`
   - `POST /api/contact`
-- Seed script: generate ~20 sample articles across the 3 categories; fetch Unsplash image URLs (simple query per category) or use deterministic placeholders.
+  - `GET /api/categories`
+- Seed logic implemented on backend startup:
+  - Seeds **15** high-quality sample articles across the 3 categories
+  - Uses curated **Unsplash image URLs**
 
 **Frontend (React + Tailwind + shadcn)**
-- App shell:
-  - Sticky header: logo (NewsCop), search input, decorative language selector, dark mode toggle.
-  - Nav: Trending, AI News, AI Tools.
-- Pages:
-  - Home: hero featured article + 3 sections (cards) + newsletter CTA + footer.
-  - Category: list cards + pagination.
-  - Article: title/meta, hero image, typography-first body.
-  - Search: results list + empty state.
-  - About/Privacy (static), Contact (form).
-- UI/UX:
-  - Card-based components, skeleton loaders, empty states, error toasts.
-  - Dark mode via class strategy + localStorage persistence.
-  - SEO: per-page titles/meta, canonical URLs, semantic headings, slug-based routing.
+- App shell implemented:
+  - Sticky header with: **Logo**, **search**, decorative **language selector**, **dark mode toggle**
+  - Primary navigation to the 3 categories
+  - Footer with About / Contact / Privacy and social placeholders
+- Pages implemented:
+  - Home: featured hero + 3 section blocks + newsletter CTA
+  - Category: card grid + pagination
+  - Article: breadcrumb + hero image + typography-first content + tags + related stories
+  - Search: results grid + empty state
+  - About (static)
+  - Contact (form + validation)
+  - Privacy Policy (static)
+  - 404 Not Found
+- UI/UX implemented:
+  - Card-based components, skeleton loaders, empty states, toast notifications
+  - Dark mode via `html.dark` class + persistence in `localStorage` (`nc-theme`) with inline theme bootstrap to prevent flash
+  - SEO: per-page title + description via lightweight `Seo` component
+  - Images lazy-loaded on cards
+- Test IDs:
+  - Added/normalized `data-testid` attributes for automation across header/search/theme/newsletter/contact/article cards/admin flows
 
-**Checkpoint: Phase 1 testing (manual + minimal automated)**
-- Validate: seed -> list -> open -> search -> subscribe -> contact.
-- Confirm performance basics: no blocking requests, minimal bundle, image lazy-loading.
+**Checkpoint: Phase 1 testing**
+- ✅ Verified manually and via automation:
+  - seed → list → open → search → newsletter subscribe → contact submission
+  - responsive layout + dark mode persistence
 
 ---
 
@@ -58,37 +80,45 @@
 2. As an admin, I can create an article with slug auto-generation.
 3. As an admin, I can edit/update article content and publish/unpublish.
 4. As an admin, I can delete an article with confirmation.
-5. As an admin, I can mark an article as featured.
+5. As an admin, I can mark an article as featured/trending.
+6. As an admin, I can view newsletter subscribers and contact messages.
 
 **Backend**
-- Auth:
+- Auth implemented:
   - `POST /api/admin/login` (credentials from env; returns JWT)
-  - Dependency to protect admin routes.
-- Admin CRUD:
+  - `GET /api/admin/me` (token validation)
+  - Dependency protects all `/api/admin/*` routes
+- Admin CRUD implemented:
+  - `GET /api/admin/articles` (includes drafts)
   - `POST /api/admin/articles`
   - `PUT /api/admin/articles/{id}`
   - `DELETE /api/admin/articles/{id}`
-  - `GET /api/admin/articles` (includes drafts)
-- Admin read-only:
+- Admin read-only implemented:
   - `GET /api/admin/newsletter`
   - `GET /api/admin/contacts`
-- Validation rules:
-  - Slug unique; enforce allowed categories; sanitize/validate content length.
+- Validation rules implemented:
+  - Allowed categories enforced (`trending`, `ai-news`, `ai-tools`)
+  - Unique slug enforced with automatic disambiguation
 
 **Frontend**
-- Hidden route `/admin`:
-  - Login screen.
-  - Admin dashboard: article table + filters + status.
-  - Article editor (MVP): title, excerpt, category, tags, featured, image query/URL, content (markdown/plain).
-  - Lists for newsletter subscribers + contact messages.
-- Session handling: store JWT in memory + refresh on reload via localStorage (MVP), include auth header.
+- Admin routes implemented:
+  - `/admin/login` login screen
+  - `/admin` protected admin layout + Articles table
+  - `/admin/newsletter` list subscribers
+  - `/admin/contacts` list contact messages
+- Admin UX implemented:
+  - Article editor dialog: title, excerpt, content, category, tags, image url, author, reading time, featured/trending/published toggles
+  - Delete confirmation dialog
+  - Token stored in `localStorage` (`nc-admin-token`)
+  - Logout clears token and redirects
 
 **Checkpoint: Phase 2 end-to-end test**
-- Admin login -> create article -> appears on public pages -> search works -> edit -> delete.
+- ✅ Admin login → create → appears publicly → search → edit → delete
+- ✅ Admin newsletter/contacts views verified
 
 ---
 
-### Phase 3 — Polish, SEO, Reliability
+### Phase 3 — Polish, SEO, Reliability (Next)
 **User stories**
 1. As a visitor, pages load quickly and images don’t cause layout shift.
 2. As a visitor, I can share an article URL with consistent preview metadata.
@@ -96,17 +126,20 @@
 4. As a visitor, category/search pagination works predictably.
 5. As an admin, I can trust that invalid inputs show clear errors.
 
-**Hardening**
-- Add server-side rate limiting (lightweight) for newsletter/contact.
-- Add sitemap generation endpoint + robots.txt.
-- Add OpenGraph/Twitter meta for article pages.
-- Improve search ranking: weights (title > excerpt > content), highlight snippets (MVP).
-- Add basic tests:
-  - API tests for search + CRUD.
-  - Frontend smoke tests for routing.
+**Hardening / Enhancements (recommended next steps)**
+- SEO upgrades:
+  - Add `robots.txt` and `sitemap.xml` generation (or static build-time generation)
+  - Add OpenGraph/Twitter meta per article (server-rendered or dynamic injection strategy)
+- Reliability & security:
+  - Add lightweight rate limiting for newsletter/contact endpoints
+  - Tighten CORS origins for production and rotate JWT secret
+- Search enhancements:
+  - Optional snippet highlighting in search results
+- Editorial UX:
+  - Optional markdown rendering + syntax highlighting for AI tutorials
 
-**Checkpoint: final regression test**
-- Full public flow + full admin flow + dark mode persistence + SEO checks.
+**Checkpoint: Phase 3 regression**
+- Run full public flow + full admin flow + dark mode persistence + SEO checks.
 
 ---
 
@@ -114,34 +147,35 @@
 **User stories**
 1. As a visitor, I can sort by newest/oldest/most relevant.
 2. As a visitor, I can filter by tags.
-3. As an admin, I can bulk-unfeature/feature articles.
-4. As an admin, I can preview article before publishing.
-5. As a visitor, I can see “related articles” on article pages.
+3. As an admin, I can bulk-manage featured/trending flags.
+4. As an admin, I can preview an article before publishing.
+5. As a visitor, I can see richer related-article recommendations.
 
-- Related articles by shared tags/category.
-- Markdown rendering + syntax highlighting for tutorials.
-- Better image handling (blur placeholders), editorial fields (author, reading time).
+**Possible additions**
+- Tag pages and tag filtering
+- Sorting options on category/search
+- Better image handling (blur placeholders)
+- Expanded editorial fields and richer author pages
 
 ## 3) Next Actions
-1. Initialize repo structure: `backend/` (FastAPI) and `frontend/` (React).
-2. Implement Mongo connection + core schemas + indexes + seed script.
-3. Build public API + wire frontend pages (Home/Category/Article/Search/About/Contact/Privacy).
-4. Run Phase 1 checkpoint testing; fix until stable.
-5. Implement admin auth + admin UI + protected endpoints.
-6. Run Phase 2 checkpoint testing; fix until stable.
+1. ✅ Deliver MVP (public + admin) as complete.
+2. Add Phase 3 SEO hardening (robots/sitemap + OG tags).
+3. Add rate limiting + production config tightening.
+4. Optional: markdown rendering for AI tools/tutorial content.
 
 ## 4) Success Criteria
 - Public site:
-  - Home shows hero + 3 category sections with real data.
-  - Category browsing + pagination works.
-  - Article page renders reliably with Unsplash image.
-  - Full-text search returns relevant results.
-  - Dark mode persists across reloads.
-  - Newsletter + contact submissions stored in MongoDB.
+  - ✅ Home shows hero + 3 category sections with real data.
+  - ✅ Category browsing + pagination works.
+  - ✅ Article page renders reliably with Unsplash image, readable typography.
+  - ✅ Full-text search returns relevant results + empty state.
+  - ✅ Dark mode persists across reloads (`nc-theme`).
+  - ✅ Newsletter + contact submissions stored in MongoDB.
 - Admin:
-  - JWT login works; all admin routes protected.
-  - Admin can create/edit/delete/feature articles; changes reflected publicly.
+  - ✅ JWT login works; all admin routes protected.
+  - ✅ Admin can create/edit/delete/feature/trend/publish articles; changes reflected publicly.
+  - ✅ Admin can view newsletter subscribers and contact messages.
 - Quality:
-  - Mobile-first responsive UI; no major layout issues.
-  - Basic SEO (titles/meta, sitemap/robots) in place.
-  - No broken flows in end-to-end regression.
+  - ✅ Mobile-first responsive UI; sticky header.
+  - ✅ No broken flows in end-to-end regression.
+  - ⏭️ (Next) Add sitemap/robots + richer share metadata for articles.
