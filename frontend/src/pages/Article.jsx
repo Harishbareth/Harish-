@@ -5,6 +5,7 @@ import { Seo } from "@/components/site/Seo";
 import { Badge } from "@/components/ui/badge";
 import { ArticleCard } from "@/components/site/ArticleCard";
 import { ShareButtons } from "@/components/site/ShareButtons";
+import { AdSlot } from "@/components/site/AdSlot";
 import { formatDate, readingTimeLabel, categoryLabel } from "@/lib/content";
 import { Clock, ChevronRight, Home as HomeIcon } from "lucide-react";
 import { ARTICLE } from "@/constants/testIds";
@@ -140,6 +141,11 @@ export default function ArticlePage() {
 
                 <ShareButtons title={article.title} />
             </article>
+
+            {/* Ad placeholder between article and related stories */}
+            <div className="mx-auto max-w-[760px] mt-10">
+                <AdSlot slot="article-inarticle" height={120} />
+            </div>
 
             {related.length > 0 && (
                 <section data-testid="article-related-section" className="mt-16">

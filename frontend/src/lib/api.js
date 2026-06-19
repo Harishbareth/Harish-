@@ -49,4 +49,6 @@ export const Endpoints = {
     adminArticle: (id) => `/admin/articles/${id}`,
     adminNewsletter: "/admin/newsletter",
     adminContacts: "/admin/contacts",
+    adminUpload: "/admin/upload",
+    adminAnalytics: "/admin/analytics",
 };

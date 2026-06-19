@@ -404,6 +404,228 @@ class NewsCopAPITester:
             print(f"   Found {len(response)} contact messages")
         return success, response
 
+    def test_admin_upload_image(self):
+        """Test admin image upload endpoint"""
+        if not self.token:
+            print("⚠️  Skipping - no token available")
+            return True, {}
+        
+        # Test with unsupported file type (should fail with 400)
+        print(f"\n🔍 Testing Admin Upload Image - Unsupported Type...")
+        url = f"{self.base_url}/admin/upload"
+        headers = {'Authorization': f'Bearer {self.token}'}
+        
+        # Create a fake text file
+        files = {'file': ('test.txt', b'test content', 'text/plain')}
+        try:
+            response = requests.post(url, files=files, headers=headers, timeout=10)
+            self.tests_run += 1
+            if response.status_code == 400:
+                self.tests_passed += 1
+                print(f"✅ Passed - Correctly rejected unsupported file type (400)")
+            else:
+                print(f"❌ Failed - Expected 400, got {response.status_code}")
+        except Exception as e:
+            self.tests_run += 1
+            print(f"❌ Failed - Error: {str(e)}")
+        
+        # Test without token (should fail with 401)
+        print(f"\n🔍 Testing Admin Upload Image - No Token...")
+        files = {'file': ('test.jpg', b'\xff\xd8\xff\xe0', 'image/jpeg')}
+        try:
+            response = requests.post(url, files=files, timeout=10)
+            self.tests_run += 1
+            if response.status_code == 401:
+                self.tests_passed += 1
+                print(f"✅ Passed - Correctly rejected request without token (401)")
+            else:
+                print(f"❌ Failed - Expected 401, got {response.status_code}")
+        except Exception as e:
+            self.tests_run += 1
+            print(f"❌ Failed - Error: {str(e)}")
+        
+        # Test with valid small JPEG (should succeed)
+        print(f"\n🔍 Testing Admin Upload Image - Valid JPEG...")
+        # Minimal valid JPEG header
+        jpeg_data = b'\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00\xff\xd9'
+        files = {'file': ('test.jpg', jpeg_data, 'image/jpeg')}
+        try:
+            response = requests.post(url, files=files, headers=headers, timeout=10)
+            self.tests_run += 1
+            if response.status_code == 200:
+                data = response.json()
+                if 'image_url' in data and data['image_url'].startswith('data:image/jpeg;base64,'):
+                    self.tests_passed += 1
+                    print(f"✅ Passed - Image uploaded successfully")
+                    print(f"   Image URL starts with: {data['image_url'][:50]}...")
+                    print(f"   Size: {data.get('size', 'N/A')} bytes")
+                    print(f"   Content type: {data.get('content_type', 'N/A')}")
+                else:
+                    print(f"❌ Failed - Response missing image_url or incorrect format")
+            else:
+                print(f"❌ Failed - Expected 200, got {response.status_code}")
+                print(f"   Response: {response.text[:200]}")
+        except Exception as e:
+            self.tests_run += 1
+            print(f"❌ Failed - Error: {str(e)}")
+        
+        return True
+
+    def test_priority_sorting(self):
+        """Test article priority sorting"""
+        if not self.token:
+            print("⚠️  Skipping - no token available")
+            return True, {}
+        
+        timestamp = datetime.now().strftime('%H%M%S%f')
+        created_ids = []
+        
+        # Create 3 articles with different priorities
+        print(f"\n🔍 Testing Priority Sorting - Creating test articles...")
+        
+        for priority, title_suffix in [(2, "Second"), (1, "First"), (0, "No Priority")]:
+            success, response = self.run_test(
+                f"Create Article - Priority {priority}", 
+                "POST", 
+                "/admin/articles", 
+                200,
+                data={
+                    "title": f"Priority Test {title_suffix} {timestamp}",
+                    "excerpt": f"Test article with priority {priority}",
+                    "content": "This is test content for priority sorting validation.",
+                    "category": "ai-news",
+                    "tags": ["test", "priority"],
+                    "priority": priority,
+                    "published": True
+                }
+            )
+            if success and 'id' in response:
+                created_ids.append(response['id'])
+                print(f"   Created article with priority {priority}: {response['id']}")
+        
+        # Fetch articles from ai-news category and verify sorting
+        print(f"\n🔍 Testing Priority Sorting - Verifying order...")
+        success, response = self.run_test(
+            "List Articles - AI News (Priority Sort)", 
+            "GET", 
+            "/articles?category=ai-news&limit=20", 
+            200
+        )
+        
+        if success and 'items' in response:
+            items = response['items']
+            # Find our test articles
+            test_articles = [a for a in items if a['id'] in created_ids]
+            if len(test_articles) == 3:
+                priorities = [a.get('priority', 0) for a in test_articles]
+                print(f"   Found test articles with priorities: {priorities}")
+                # Priority 1 should come first, then 2, then 0
+                if priorities[0] == 1 and priorities[1] == 2 and priorities[2] == 0:
+                    print(f"✅ Priority sorting is correct (1, 2, 0)")
+                else:
+                    print(f"❌ Priority sorting is incorrect. Expected [1, 2, 0], got {priorities}")
+            else:
+                print(f"⚠️  Could not find all test articles in response")
+        
+        # Cleanup - delete test articles
+        print(f"\n🔍 Cleaning up test articles...")
+        for article_id in created_ids:
+            self.run_test(
+                f"Delete Test Article", 
+                "DELETE", 
+                f"/admin/articles/{article_id}", 
+                200
+            )
+        
+        return True
+
+    def test_view_tracking(self):
+        """Test article view tracking"""
+        # Get an article slug first
+        success, response = self.run_test(
+            "Get Article for View Tracking", 
+            "GET", 
+            "/articles?limit=1", 
+            200
+        )
+        
+        if not success or not response.get('items'):
+            print("⚠️  No articles available for view tracking test")
+            return True
+        
+        slug = response['items'][0]['slug']
+        initial_views = response['items'][0].get('views', 0)
+        print(f"   Article slug: {slug}")
+        print(f"   Initial views: {initial_views}")
+        
+        # Call the article endpoint 3 times
+        print(f"\n🔍 Testing View Tracking - Calling article 3 times...")
+        for i in range(3):
+            success, article_response = self.run_test(
+                f"Get Article - Call {i+1}", 
+                "GET", 
+                f"/articles/{slug}", 
+                200
+            )
+            if success:
+                current_views = article_response.get('views', 0)
+                print(f"   After call {i+1}: views = {current_views}")
+        
+        # Verify views increased
+        if success:
+            final_views = article_response.get('views', 0)
+            if final_views >= initial_views + 3:
+                print(f"✅ View tracking working - views increased from {initial_views} to {final_views}")
+            else:
+                print(f"❌ View tracking may not be working - expected at least {initial_views + 3}, got {final_views}")
+        
+        return True
+
+    def test_admin_analytics(self):
+        """Test admin analytics endpoint"""
+        if not self.token:
+            print("⚠️  Skipping - no token available")
+            return True, {}
+        
+        success, response = self.run_test(
+            "Admin Analytics", 
+            "GET", 
+            "/admin/analytics", 
+            200
+        )
+        
+        if success:
+            # Verify required fields
+            required_fields = ['total_views', 'total_articles', 'newsletter_subscribers', 
+                             'contact_messages', 'by_category', 'top_articles']
+            missing_fields = [f for f in required_fields if f not in response]
+            
+            if not missing_fields:
+                print(f"✅ All required fields present")
+                print(f"   Total views: {response['total_views']}")
+                print(f"   Total articles: {response['total_articles']}")
+                print(f"   Newsletter subscribers: {response['newsletter_subscribers']}")
+                print(f"   Contact messages: {response['contact_messages']}")
+                print(f"   Categories: {list(response['by_category'].keys())}")
+                print(f"   Top articles count: {len(response['top_articles'])}")
+                
+                # Verify by_category structure
+                for cat, data in response['by_category'].items():
+                    if 'count' not in data or 'views' not in data:
+                        print(f"   ⚠️  Category {cat} missing count or views")
+                
+                # Verify top_articles structure
+                if response['top_articles']:
+                    first_article = response['top_articles'][0]
+                    required_article_fields = ['id', 'title', 'slug', 'category', 'views']
+                    missing_article_fields = [f for f in required_article_fields if f not in first_article]
+                    if missing_article_fields:
+                        print(f"   ⚠️  Top article missing fields: {missing_article_fields}")
+            else:
+                print(f"❌ Missing required fields: {missing_fields}")
+        
+        return success, response
+
 def main():
     print("=" * 60)
     print("NewsCop Backend API Testing")
@@ -441,6 +663,16 @@ def main():
     tester.test_admin_delete_article()
     tester.test_admin_newsletter()
     tester.test_admin_contacts()
+    
+    # New features testing
+    print("\n" + "=" * 60)
+    print("NEW FEATURES TESTING")
+    print("=" * 60)
+    
+    tester.test_admin_upload_image()
+    tester.test_priority_sorting()
+    tester.test_view_tracking()
+    tester.test_admin_analytics()
     
     # Print results
     print("\n" + "=" * 60)

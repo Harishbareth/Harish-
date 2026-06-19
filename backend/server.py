@@ -1,6 +1,7 @@
 import os
 import re
 import math
+import base64
 import logging
 from pathlib import Path
 from typing import Optional
@@ -11,7 +12,7 @@ from dotenv import load_dotenv
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
 
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, Query, status  # noqa: E402
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Query, status, File, UploadFile  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
 from starlette.middleware.cors import CORSMiddleware  # noqa: E402
 from motor.motor_asyncio import AsyncIOMotorClient  # noqa: E402
@@ -91,6 +92,31 @@ async def ensure_unique_slug(base: str, exclude_id: Optional[str] = None) -> str
         suffix += 1
 
 
+async def fetch_articles_sorted(match: dict, page: int, limit: int):
+    """Return (items, total, pages) sorted by priority (1,2,3...) then date.
+
+    Articles with priority == 0 are treated as having no priority and appear
+    after prioritized ones, ordered by created_at desc.
+    """
+    total = await articles_col.count_documents(match)
+    pipeline = [
+        {"$match": match},
+        {"$addFields": {
+            "_sort_priority": {
+                "$cond": [{"$gt": [{"$ifNull": ["$priority", 0]}, 0]}, "$priority", 1_000_000]
+            }
+        }},
+        {"$sort": {"_sort_priority": 1, "created_at": -1}},
+        {"$skip": (page - 1) * limit},
+        {"$limit": limit},
+        {"$project": {"_id": 0, "_sort_priority": 0}},
+    ]
+    docs = await articles_col.aggregate(pipeline).to_list(limit)
+    items = [Article(**serialize_article(d)) for d in docs]
+    pages = max(1, math.ceil(total / limit)) if total else 1
+    return items, total, pages
+
+
 # ----------------------- STARTUP: INDEXES + SEED -----------------------
 @app.on_event("startup")
 async def startup_event() -> None:
@@ -98,6 +124,8 @@ async def startup_event() -> None:
     try:
         await articles_col.create_index([("slug", ASCENDING)], unique=True, name="ux_slug")
         await articles_col.create_index([("category", ASCENDING), ("created_at", DESCENDING)], name="ix_cat_created")
+        await articles_col.create_index([("category", ASCENDING), ("priority", ASCENDING), ("created_at", DESCENDING)], name="ix_cat_priority_created")
+        await articles_col.create_index([("views", DESCENDING)], name="ix_views")
         await articles_col.create_index([("featured", DESCENDING), ("created_at", DESCENDING)], name="ix_featured_created")
         await articles_col.create_index([("trending", DESCENDING), ("created_at", DESCENDING)], name="ix_trending_created")
         await articles_col.create_index(
@@ -178,15 +206,7 @@ async def list_articles(
         q["featured"] = featured
 
     total = await articles_col.count_documents(q)
-    cursor = (
-        articles_col.find(q, {"_id": 0})
-        .sort("created_at", DESCENDING)
-        .skip((page - 1) * limit)
-        .limit(limit)
-    )
-    items_raw = await cursor.to_list(limit)
-    items = [Article(**serialize_article(d)) for d in items_raw]
-    pages = max(1, math.ceil(total / limit))
+    items, total, pages = await fetch_articles_sorted(q, page, limit)
     return ArticleList(items=items, total=total, page=page, limit=limit, pages=pages)
 
 
@@ -206,9 +226,18 @@ async def get_featured():
 
 @api_router.get("/articles/{slug}", response_model=Article)
 async def get_article(slug: str):
-    doc = await articles_col.find_one({"slug": slug, "published": True}, {"_id": 0})
+    # Increment view count atomically while fetching the article.
+    doc = await articles_col.find_one_and_update(
+        {"slug": slug, "published": True},
+        {"$inc": {"views": 1}},
+        return_document=True,
+        projection={"_id": 0},
+    )
     if not doc:
         raise HTTPException(status_code=404, detail="article not found")
+    # Ensure views field present for existing docs that may not have it
+    if "views" not in doc:
+        doc["views"] = 1
     return Article(**serialize_article(doc))
 
 
@@ -309,16 +338,72 @@ async def admin_list_articles(
             raise HTTPException(status_code=400, detail="invalid category")
         q["category"] = category
     total = await articles_col.count_documents(q)
-    cursor = (
-        articles_col.find(q, {"_id": 0})
-        .sort("created_at", DESCENDING)
-        .skip((page - 1) * limit)
-        .limit(limit)
-    )
-    docs = await cursor.to_list(limit)
-    items = [Article(**serialize_article(d)) for d in docs]
-    pages = max(1, math.ceil(total / limit))
+    items, total, pages = await fetch_articles_sorted(q, page, limit)
     return ArticleList(items=items, total=total, page=page, limit=limit, pages=pages)
+
+
+# ----------------------- ADMIN: UPLOAD (image -> base64 data URL) -----------------------
+ALLOWED_IMAGE_TYPES = {"image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"}
+MAX_IMAGE_BYTES = 2 * 1024 * 1024  # 2 MB
+
+
+@api_router.post("/admin/upload")
+async def admin_upload_image(
+    file: UploadFile = File(...),
+    _: dict = Depends(require_admin),
+):
+    content_type = (file.content_type or "").lower()
+    if content_type not in ALLOWED_IMAGE_TYPES:
+        raise HTTPException(status_code=400, detail="Only JPG, PNG, WEBP, or GIF images are allowed")
+    raw = await file.read()
+    if len(raw) > MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=400, detail="Image too large. Max 2 MB.")
+    if len(raw) == 0:
+        raise HTTPException(status_code=400, detail="Empty file")
+    b64 = base64.b64encode(raw).decode("ascii")
+    data_url = f"data:{content_type};base64,{b64}"
+    return {"image_url": data_url, "size": len(raw), "content_type": content_type}
+
+
+# ----------------------- ADMIN: ANALYTICS -----------------------
+@api_router.get("/admin/analytics")
+async def admin_analytics(_: dict = Depends(require_admin)):
+    # Total views across all articles
+    pipeline_total = [
+        {"$group": {"_id": None, "total_views": {"$sum": {"$ifNull": ["$views", 0]}}, "total_articles": {"$sum": 1}}}
+    ]
+    agg = await articles_col.aggregate(pipeline_total).to_list(1)
+    total_views = int(agg[0]["total_views"]) if agg else 0
+    total_articles = int(agg[0]["total_articles"]) if agg else 0
+
+    # Top 10 most viewed articles
+    top_cursor = articles_col.find(
+        {},
+        {"_id": 0, "id": 1, "title": 1, "slug": 1, "category": 1, "views": 1, "image_url": 1, "created_at": 1},
+    ).sort("views", DESCENDING).limit(10)
+    top_articles = await top_cursor.to_list(10)
+    for d in top_articles:
+        d["views"] = int(d.get("views") or 0)
+
+    # Per-category counts
+    cat_pipeline = [
+        {"$group": {"_id": "$category", "count": {"$sum": 1}, "views": {"$sum": {"$ifNull": ["$views", 0]}}}}
+    ]
+    cat_agg = await articles_col.aggregate(cat_pipeline).to_list(20)
+    by_category = {x["_id"]: {"count": int(x["count"]), "views": int(x["views"])} for x in cat_agg}
+
+    # Counts for subscribers + messages
+    subs = await newsletter_col.count_documents({})
+    msgs = await contacts_col.count_documents({})
+
+    return {
+        "total_views": total_views,
+        "total_articles": total_articles,
+        "newsletter_subscribers": subs,
+        "contact_messages": msgs,
+        "by_category": by_category,
+        "top_articles": top_articles,
+    }
 
 
 @api_router.post("/admin/articles", response_model=Article)

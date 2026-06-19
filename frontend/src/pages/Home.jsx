@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArticleCard, ArticleCardSkeleton, CompactArticleRow } from "@/components/site/ArticleCard";
 import { NewsletterSection } from "@/components/site/NewsletterSection";
+import { AdSlot } from "@/components/site/AdSlot";
 import { Seo } from "@/components/site/Seo";
 import { formatDate, readingTimeLabel, categoryLabel } from "@/lib/content";
 import { HOME, ARTICLE } from "@/constants/testIds";
@@ -208,6 +209,9 @@ export default function HomePage() {
                     </div>
                 )}
             </section>
+
+            {/* Ad placeholder between content and newsletter */}
+            <AdSlot slot="home-mid" className="mb-12 md:mb-16" height={120} label="Advertisement" />
 
             {/* Newsletter */}
             <NewsletterSection />

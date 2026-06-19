@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/table";
 import { api, Endpoints } from "@/lib/api";
 import { ADMIN } from "@/constants/testIds";
-import { Plus, Edit3, Trash2, ExternalLink, Star, TrendingUp } from "lucide-react";
+import { Plus, Edit3, Trash2, ExternalLink, Star, TrendingUp, Eye } from "lucide-react";
 import { Link } from "react-router-dom";
 import { formatDate, categoryLabel } from "@/lib/content";
 import ArticleEditor from "./ArticleEditor";
@@ -88,17 +88,19 @@ export default function AdminArticles() {
                     <TableHeader>
                         <TableRow className="bg-[color:var(--nc-bg-subtle)]">
                             <TableHead>Title</TableHead>
-                            <TableHead className="w-[140px]">Category</TableHead>
-                            <TableHead className="w-[140px]">Created</TableHead>
+                            <TableHead className="w-[120px]">Category</TableHead>
+                            <TableHead className="w-[90px]">Priority</TableHead>
+                            <TableHead className="w-[100px]">Views</TableHead>
+                            <TableHead className="w-[130px]">Created</TableHead>
                             <TableHead className="w-[120px]">Status</TableHead>
                             <TableHead className="w-[150px] text-right">Actions</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {loading ? (
-                            <TableRow><TableCell colSpan={5} className="text-center text-sm text-[color:var(--nc-text-muted)] py-8">Loading…</TableCell></TableRow>
+                            <TableRow><TableCell colSpan={7} className="text-center text-sm text-[color:var(--nc-text-muted)] py-8">Loading…</TableCell></TableRow>
                         ) : items.length === 0 ? (
-                            <TableRow><TableCell colSpan={5} className="text-center text-sm text-[color:var(--nc-text-muted)] py-8">No articles yet.</TableCell></TableRow>
+                            <TableRow><TableCell colSpan={7} className="text-center text-sm text-[color:var(--nc-text-muted)] py-8">No articles yet.</TableCell></TableRow>
                         ) : (
                             items.map((a) => (
                                 <TableRow key={a.id} className="hover:bg-[color:var(--nc-bg-subtle)]">
@@ -117,6 +119,21 @@ export default function AdminArticles() {
                                         <Badge variant="secondary" className="rounded-full border border-[color:var(--nc-border)] bg-[color:var(--nc-surface-2)] text-[color:var(--nc-link)]">
                                             {categoryLabel(a.category)}
                                         </Badge>
+                                    </TableCell>
+                                    <TableCell>
+                                        {a.priority > 0 ? (
+                                            <span className="inline-flex items-center justify-center min-w-7 h-7 rounded-md bg-[color:var(--nc-primary)]/10 text-[color:var(--nc-link)] border border-[color:var(--nc-primary)]/30 px-2 text-xs font-semibold">
+                                                #{a.priority}
+                                            </span>
+                                        ) : (
+                                            <span className="text-xs text-[color:var(--nc-text-faint)]">—</span>
+                                        )}
+                                    </TableCell>
+                                    <TableCell>
+                                        <span className="inline-flex items-center gap-1 text-sm font-mono text-[color:var(--nc-text-muted)]">
+                                            <Eye className="h-3.5 w-3.5" />
+                                            {Number(a.views || 0).toLocaleString()}
+                                        </span>
                                     </TableCell>
                                     <TableCell className="text-sm text-[color:var(--nc-text-muted)]">{formatDate(a.created_at)}</TableCell>
                                     <TableCell>

@@ -27,6 +27,8 @@ class Article(BaseModel):
     featured: bool = False
     trending: bool = False
     published: bool = True
+    priority: int = 0  # 0 = no priority (default); 1 = top, 2 = second, 3 = third...
+    views: int = 0
     created_at: str = Field(default_factory=now_iso)
     updated_at: str = Field(default_factory=now_iso)
 
@@ -50,6 +52,7 @@ class ArticleCreate(BaseModel):
     featured: bool = False
     trending: bool = False
     published: bool = True
+    priority: int = 0
 
     @field_validator("category")
     @classmethod
@@ -71,6 +74,7 @@ class ArticleUpdate(BaseModel):
     featured: Optional[bool] = None
     trending: Optional[bool] = None
     published: Optional[bool] = None
+    priority: Optional[int] = None
 
     @field_validator("category")
     @classmethod

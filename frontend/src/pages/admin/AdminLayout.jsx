@@ -3,7 +3,7 @@ import { Navigate, NavLink, Outlet, useNavigate, Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { api, Endpoints, setAdminToken, getAdminToken } from "@/lib/api";
 import { ADMIN } from "@/constants/testIds";
-import { Newspaper, LogOut, FileText, Users, Mail, Home as HomeIcon } from "lucide-react";
+import { Newspaper, LogOut, FileText, Users, Mail, Home as HomeIcon, BarChart3 } from "lucide-react";
 import { Seo } from "@/components/site/Seo";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -48,6 +48,7 @@ export default function AdminLayout() {
                 <p className="mt-1 text-xs uppercase tracking-wider text-[color:var(--nc-text-faint)]">Admin Console</p>
                 <nav className="mt-6 space-y-1 text-sm">
                     <AdminLink to="/admin" end icon={<FileText className="h-4 w-4" />} label="Articles" />
+                    <AdminLink to="/admin/analytics" icon={<BarChart3 className="h-4 w-4" />} label="Analytics" />
                     <AdminLink to="/admin/newsletter" icon={<Users className="h-4 w-4" />} label="Newsletter" />
                     <AdminLink to="/admin/contacts" icon={<Mail className="h-4 w-4" />} label="Contacts" />
                 </nav>
@@ -82,6 +83,7 @@ export default function AdminLayout() {
                 <div className="md:hidden border-b border-[color:var(--nc-border)] bg-[color:var(--nc-surface)] px-2">
                     <nav className="flex gap-1 text-sm overflow-x-auto py-2">
                         <AdminLink to="/admin" end icon={<FileText className="h-4 w-4" />} label="Articles" inline />
+                        <AdminLink to="/admin/analytics" icon={<BarChart3 className="h-4 w-4" />} label="Analytics" inline />
                         <AdminLink to="/admin/newsletter" icon={<Users className="h-4 w-4" />} label="Newsletter" inline />
                         <AdminLink to="/admin/contacts" icon={<Mail className="h-4 w-4" />} label="Contacts" inline />
                     </nav>

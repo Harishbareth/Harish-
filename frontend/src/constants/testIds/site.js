@@ -62,6 +62,10 @@ export const ADMIN = {
     editorContent: 'admin-editor-content-textarea',
     editorCategory: 'admin-editor-category-select',
     editorImageUrl: 'admin-editor-image-url-input',
+    editorImageUpload: 'admin-editor-image-upload-input',
+    editorImageUploadBtn: 'admin-editor-image-upload-button',
+    editorImagePreview: 'admin-editor-image-preview',
+    editorPriority: 'admin-editor-priority-input',
     editorTags: 'admin-editor-tags-input',
     editorFeatured: 'admin-editor-featured-switch',
     editorTrending: 'admin-editor-trending-switch',
@@ -71,4 +75,7 @@ export const ADMIN = {
     confirmDelete: 'admin-confirm-delete-button',
     rowDeletePrefix: 'admin-row-delete', // -<id>
     rowEditPrefix: 'admin-row-edit',     // -<id>
+    analyticsTotalViews: 'admin-analytics-total-views',
+    analyticsTotalArticles: 'admin-analytics-total-articles',
+    analyticsTopList: 'admin-analytics-top-list',
 };

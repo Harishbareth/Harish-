@@ -14,6 +14,7 @@ import AdminLayout from "@/pages/admin/AdminLayout";
 import AdminArticles from "@/pages/admin/AdminArticles";
 import AdminNewsletter from "@/pages/admin/AdminNewsletter";
 import AdminContacts from "@/pages/admin/AdminContacts";
+import AdminAnalytics from "@/pages/admin/AdminAnalytics";
 
 function App() {
     return (
@@ -23,6 +24,7 @@ function App() {
                 <Route path="/admin/login" element={<AdminLoginPage />} />
                 <Route path="/admin" element={<AdminLayout />}>
                     <Route index element={<AdminArticles />} />
+                    <Route path="analytics" element={<AdminAnalytics />} />
                     <Route path="newsletter" element={<AdminNewsletter />} />
                     <Route path="contacts" element={<AdminContacts />} />
                 </Route>
