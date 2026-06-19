@@ -22,9 +22,22 @@ export const ShareButtons = ({ title }) => {
     const li = `https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}`;
     const fb = `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`;
 
-    const copy = async () => {
+    const doCopy = async () => {
         try {
-            await navigator.clipboard.writeText(url);
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(url);
+            } else {
+                // Fallback for older browsers / non-secure contexts
+                const ta = document.createElement("textarea");
+                ta.value = url;
+                ta.setAttribute("readonly", "");
+                ta.style.position = "absolute";
+                ta.style.left = "-9999px";
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand("copy");
+                document.body.removeChild(ta);
+            }
             setCopied(true);
             toast.success("Link copied to clipboard");
             setTimeout(() => setCopied(false), 1800);
@@ -34,15 +47,19 @@ export const ShareButtons = ({ title }) => {
     };
 
     const nativeShare = async () => {
-        if (navigator.share) {
+        const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+        if (canShare) {
             try {
-                await navigator.share({ title: text, url });
-            } catch {
-                /* user dismissed */
+                await navigator.share({ title: text, text, url });
+                return;
+            } catch (err) {
+                // User dismissed the sheet — do nothing.
+                if (err && err.name === "AbortError") return;
+                // Any other error: fall through to copy as a safety net.
             }
-        } else {
-            copy();
         }
+        // Desktop / unsupported browsers → copy the link as fallback.
+        await doCopy();
     };
 
     const btnClass =
@@ -51,12 +68,29 @@ export const ShareButtons = ({ title }) => {
     return (
         <div
             data-testid={ARTICLE_SHARE_TESTIDS.container}
-            className="mt-8 flex items-center gap-3 rounded-[var(--radius-md)] border border-[color:var(--nc-border)] bg-[color:var(--nc-surface-2)] px-4 py-3"
+            className="mt-8 flex flex-wrap items-center gap-3 rounded-[var(--radius-md)] border border-[color:var(--nc-border)] bg-[color:var(--nc-surface-2)] px-4 py-3"
             aria-label="Share this article"
         >
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-[color:var(--nc-text-faint)] mr-1">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-[color:var(--nc-text-faint)] mr-1">
                 <Share2 className="h-3.5 w-3.5" /> Share
             </span>
+
+            {/* Primary native share button — opens device share sheet
+                (WhatsApp, Telegram, Mail, SMS, etc. on supported devices).
+                Falls back to copying the link on browsers without Web Share API. */}
+            <Button
+                type="button"
+                size="sm"
+                onClick={nativeShare}
+                data-testid={ARTICLE_SHARE_TESTIDS.native}
+                aria-label="Share via your device"
+                className="h-9 bg-[color:var(--nc-primary)] text-[color:var(--nc-primary-foreground)] hover:bg-[color:var(--nc-primary-hover)]"
+            >
+                <Share2 className="h-3.5 w-3.5 mr-1.5" /> Share
+            </Button>
+
+            <div className="hidden sm:block h-6 w-px bg-[color:var(--nc-border)]" aria-hidden="true" />
+
             <a
                 href={tw}
                 target="_blank"
@@ -89,25 +123,13 @@ export const ShareButtons = ({ title }) => {
             </a>
             <button
                 type="button"
-                onClick={copy}
+                onClick={doCopy}
                 aria-label="Copy article link"
                 data-testid={ARTICLE_SHARE_TESTIDS.copy}
                 className={btnClass}
             >
                 {copied ? <Check className="h-4 w-4 text-[color:var(--nc-success)]" /> : <Link2 className="h-4 w-4" />}
             </button>
-            <div className="ml-auto sm:hidden">
-                <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={nativeShare}
-                    data-testid={ARTICLE_SHARE_TESTIDS.native}
-                    className="h-9 bg-[color:var(--nc-surface)] border border-[color:var(--nc-border)] text-[color:var(--nc-text)] hover:bg-[color:var(--nc-bg-subtle)]"
-                >
-                    <Share2 className="h-3.5 w-3.5 mr-1.5" /> Share
-                </Button>
-            </div>
         </div>
     );
 };
